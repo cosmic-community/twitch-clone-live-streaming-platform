@@ -205,8 +205,10 @@ export async function getTeam(slug: string): Promise<Team | null> {
 // Search functionality
 export async function searchContent(query: string, limit: number = 10) {
   try {
-    const [streamers, streams, games] = await Promise.all([
-      cosmic.objects
+    // Handle search for streamers
+    let streamersResult;
+    try {
+      streamersResult = await cosmic.objects
         .find({ 
           type: 'streamers',
           $or: [
@@ -214,10 +216,15 @@ export async function searchContent(query: string, limit: number = 10) {
             { 'metadata.display_name': { $regex: query, $options: 'i' } }
           ]
         })
-        .limit(limit)
-        .catch(() => ({ objects: [] })),
-      
-      cosmic.objects
+        .limit(limit);
+    } catch (error) {
+      streamersResult = { objects: [] };
+    }
+
+    // Handle search for streams
+    let streamsResult;
+    try {
+      streamsResult = await cosmic.objects
         .find({ 
           type: 'streams',
           $or: [
@@ -226,10 +233,15 @@ export async function searchContent(query: string, limit: number = 10) {
           ]
         })
         .depth(1)
-        .limit(limit)
-        .catch(() => ({ objects: [] })),
-      
-      cosmic.objects
+        .limit(limit);
+    } catch (error) {
+      streamsResult = { objects: [] };
+    }
+
+    // Handle search for games
+    let gamesResult;
+    try {
+      gamesResult = await cosmic.objects
         .find({ 
           type: 'games',
           $or: [
@@ -237,14 +249,15 @@ export async function searchContent(query: string, limit: number = 10) {
             { 'metadata.game_name': { $regex: query, $options: 'i' } }
           ]
         })
-        .limit(limit)
-        .catch(() => ({ objects: [] }))
-    ]);
+        .limit(limit);
+    } catch (error) {
+      gamesResult = { objects: [] };
+    }
 
     return {
-      streamers: streamers.objects as Streamer[],
-      streams: streams.objects as Stream[],
-      games: games.objects as Game[]
+      streamers: streamersResult.objects as Streamer[],
+      streams: streamsResult.objects as Stream[],
+      games: gamesResult.objects as Game[]
     };
   } catch (error) {
     console.error('Search error:', error);
